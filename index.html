@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASKFM DJ</title>
+<style>
+body {
+  margin:0;
+  background:#071321;
+  color:white;
+  font-family:Arial,sans-serif;
+  text-align:center;
+}
+header {
+  background:#0066cc;
+  padding:22px;
+  font-size:27px;
+  font-weight:bold;
+  letter-spacing:2px;
+}
+.box {
+  background:#10243a;
+  margin:15px;
+  padding:18px;
+  border-radius:14px;
+}
+h3 {color:#35aaff;}
+button {
+  background:#087bea;
+  color:white;
+  border:0;
+  padding:12px 20px;
+  margin:5px;
+  border-radius:8px;
+  font-size:15px;
+}
+input {
+  box-sizing:border-box;
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  border-radius:7px;
+  border:1px solid #168bff;
+  background:#071321;
+  color:white;
+}
+audio {width:100%;margin-top:12px;}
+#status {color:#55c5ff;}
+</style>
+</head>
+<body>
+
+<header>🎧 ASKFM DJ</header>
+
+<div class="box">
+<h3>🎵 MÜZİK ÇALAR</h3>
+<input type="file" id="files" accept="audio/*" multiple>
+<p id="track">Henüz müzik seçilmedi</p>
+<audio id="player" controls></audio>
+<button onclick="player.play()">▶ ÇAL</button>
+<button onclick="player.pause()">⏸ DURDUR</button>
+<button onclick="nextTrack()">⏭ SONRAKİ</button>
+</div>
+
+<div class="box">
+<h3>🌐 İNTERNET RADYOSU</h3>
+<input id="stream" placeholder="Radyo yayın adresi (URL)">
+<button onclick="playRadio()">RADYoyu DİNLE</button>
+<audio id="radio" controls></audio>
+</div>
+
+<div class="box">
+<h3>🎙️ MİKROFON</h3>
+<button onclick="micOn()">MİKROFONU AÇ</button>
+<button onclick="micOff()">MİKROFONU KAPAT</button>
+<p id="status">Mikrofon kapalı</p>
+</div>
+
+<div class="box">
+<h3>📡 SHOUTCAST V1</h3>
+<input id="server" placeholder="Sunucu IP veya adresi">
+<input id="port" placeholder="Port">
+<input id="password" type="password" placeholder="Yayın şifresi">
+<p>Sunucu bilgileri burada saklanmaz veya gönderilmez. Gerçek yayın aktarımı için ayrıca yayın bağlantısı gerekir.</p>
+</div>
+
+<script>
+const player = document.getElementById("player");
+const files = document.getElementById("files");
+let playlist = [];
+let current = 0;
+let micStream = null;
+
+files.addEventListener("change", function() {
+  playlist = Array.from(files.files);
+  current = 0;
+  loadTrack();
+});
+
+function loadTrack() {
+  if (!playlist.length) return;
+  player.src = URL.createObjectURL(playlist[current]);
+  document.getElementById("track").textContent =
+    playlist[current].name;
+}
+
+function nextTrack() {
+  if (!playlist.length) return;
+  current = (current + 1) % playlist.length;
+  loadTrack();
+  player.play();
+}
+
+player.addEventListener("ended", nextTrack);
+
+function playRadio() {
+  const url = document.getElementById("stream").value.trim();
+  if (!url.startsWith("https://")) {
+    alert("Lütfen HTTPS yayın adresi girin.");
+    return;
+  }
+  const radio = document.getElementById("radio");
+  radio.src = url;
+  radio.play().catch(() => {
+    alert("Radyo açılamadı. Yayın adresini kontrol edin.");
+  });
+}
+
+async function micOn() {
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio:true
+    });
+    document.getElementById("status").textContent =
+      "Mikrofon açık ✓";
+  } catch(error) {
+    document.getElementById("status").textContent =
+      "Mikrofon izni verilmedi: " + error.name;
+  }
+}
+
+function micOff() {
+  if (micStream) {
+    micStream.getTracks().forEach(track => track.stop());
+    micStream = null;
+  }
+  document.getElementById("status").textContent =
+    "Mikrofon kapalı";
+}
+</script>
+
+</body>
+</html>
